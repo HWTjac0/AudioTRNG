@@ -12,32 +12,25 @@ def calculate_entropy(data):
     entropy = -np.sum(probabilities * np.log2(probabilities + 1e-10))
     return entropy
 
-def plot_histograms(data1, data2, name1, name2):
+def plot_and_save(data, title, name, save_path):
     plt.style.use('seaborn-v0_8-darkgrid')
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6))
+    plt.figure(figsize=(10, 6))
     
-    entropy1 = calculate_entropy(data1)
-    entropy2 = calculate_entropy(data2)
-
+    entropy = calculate_entropy(data)
     color = '#1f77b4'
     edgecolor = '#0b3d5b'
 
-    # Histogram 1
-    ax1.hist(data1, bins=range(257), color=color, edgecolor=edgecolor, alpha=0.8, density=True)
-    ax1.set_title(f'{name1}\n(Entropy: {entropy1:.5f} bit/B)', fontsize=13, fontweight='bold')
-    ax1.set_xlabel('Byte Value', fontsize=11)
-    ax1.set_ylabel('Probability', fontsize=11)
-    ax1.set_xlim(0, 255)
-
-    # Histogram 2
-    ax2.hist(data2, bins=range(257), color=color, edgecolor=edgecolor, alpha=0.8, density=True)
-    ax2.set_title(f'{name2}\n(Entropy: {entropy2:.5f} bit/B)', fontsize=13, fontweight='bold')
-    ax2.set_xlabel('Byte Value', fontsize=11)
-    ax2.set_ylabel('Probability', fontsize=11)
-    ax2.set_xlim(0, 255)
-
+    plt.hist(data, bins=range(257), color=color, edgecolor=edgecolor, alpha=0.8, density=True)
+    plt.title(f'{title}\n(Entropy: {entropy:.5f} bit/B)', fontsize=13, fontweight='bold')
+    plt.xlabel('Byte Value', fontsize=11)
+    plt.ylabel('Probability', fontsize=11)
+    plt.xlim(0, 255)
+    
+    if save_path:
+        plt.savefig(save_path)
+        print(f"Saved {name} histogram to {save_path}", file=sys.stderr)
+    
     plt.tight_layout()
-    plt.show()
 
 def main():
     parser = argparse.ArgumentParser(description='RNG Data Visualization')
@@ -46,6 +39,8 @@ def main():
     parser.add_argument('--file2', type=str, help='Path to processed data file')
     parser.add_argument('--name1', type=str, default='Raw Data', help='Label for the first dataset')
     parser.add_argument('--name2', type=str, default='After Hyperchaos', help='Label for the second dataset')
+    parser.add_argument('--save1', type=str, help='Path to save the first histogram image')
+    parser.add_argument('--save2', type=str, help='Path to save the second histogram image')
     
     args = parser.parse_args()
 
@@ -89,7 +84,14 @@ def main():
         return
 
     print(f"Processed {len(raw_data)} samples.", file=sys.stderr)
-    plot_histograms(raw_data, processed_data, args.name1, args.name2)
+    
+    # Plot/Save first histogram
+    plot_and_save(raw_data, args.name1, "first", args.save1)
+    
+    # Plot/Save second histogram
+    plot_and_save(processed_data, args.name2, "second", args.save2)
+    
+    plt.show()
 
 if __name__ == "__main__":
     main()

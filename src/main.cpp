@@ -32,6 +32,7 @@ void print_help() {
   std::println(std::cerr, "  -l              List available audio capture devices");
   std::println(std::cerr, "  -d <id>         Select capture device by ID (default: 0)");
   std::println(std::cerr, "  -n <number>     Set sample limit (default: 100000)");
+  std::println(std::cerr, "  -g <threshold>  Set noise gate threshold (default: 0)");
   std::println(std::cerr, "  -p              Enable pipe mode (CSV output to stdout: raw,processed)");
   std::println(std::cerr, "  -o <file>       Save raw entropy data to file");
   std::println(std::cerr, "  -f <file>       Save processed hyperchaos data to file");
@@ -95,6 +96,10 @@ int main(int argc, char *argv[]) {
   uint64_t sampleLimit = 100000;
   if (auto opt = input.getCmdOption("-n")) {
     if (auto val = to_num<uint64_t>(*opt)) sampleLimit = *val;
+  }
+  
+  if (auto opt = input.getCmdOption("-g")) {
+    if (auto val = to_num<int16_t>(*opt)) collector.setThreshold(*val);
   }
 
   if (audio.startCapture(data_callback, &collector, deviceNum) != MA_SUCCESS) {
