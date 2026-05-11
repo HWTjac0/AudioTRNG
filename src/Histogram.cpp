@@ -31,9 +31,9 @@ void Histogram::display() const {
 
   double entropy = calculateEntropy();
 
-  std::print("\033[H\033[J");
-  std::println("Przetworzonych próbek: {}", _totalSamples);
-  std::println("Entropia: {:.4f} bitów na paczkę (Max: 8.0000)\n", entropy);
+  std::print(std::cerr, "\033[H\033[J");
+  std::println(std::cerr, "Przetworzonych próbek: {}", _totalSamples);
+  std::println(std::cerr, "Entropia: {:.4f} bitów na paczkę (Max: 8.0000)\n", entropy);
 
   for (size_t i = 0; i < _counts.size(); ++i) {
     double percentage = (double)_counts[i] / _totalSamples * 100.0;
@@ -43,9 +43,9 @@ void Histogram::display() const {
       continue;
 
     // Wyświetlanie binarne dla 8 bitów
-    std::print("{:08b} ({:3d}) | ", static_cast<uint8_t>(i), i);
+    std::print(std::cerr, "{:08b} ({:3d}) | ", static_cast<uint8_t>(i), i);
     for (int k = 0; k < barWidth; ++k)
-      std::print("█");
-    std::println(" {:.2f}%", percentage);
+      std::print(std::cerr, "█");
+    std::println(std::cerr, " {:.2f}%", percentage);
   }
 }
