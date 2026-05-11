@@ -1,5 +1,6 @@
 #include "Audio.hpp"
 #include "EntropyCollector.hpp"
+#include "Histogram.hpp"
 #include "Hyperchaos.hpp"
 #include <chrono>
 #include <iostream>
@@ -22,6 +23,7 @@ int main()
 {
   Audio audio;
   EntropyCollector collector;
+  Histogram histogram;
   Hyperchaos hyperchaos;
 
   if (audio.init() != MA_SUCCESS)
@@ -91,6 +93,8 @@ int main()
 
     if (!data.empty())
     {
+      // Aktualizujemy histogram nowymi danymi
+      histogram.update(data);
 
       if (bytes_Skipped < threshold)
       {
@@ -116,11 +120,11 @@ int main()
         {
           auto hyperResult = hyperchaos.processBatch(hyperBuffer);
 
-          for (size_t i = 0; i < hyperResult.size(); ++i)
+          for (size_t j = 0; j < hyperResult.size(); ++j)
           {
-            outputFileProcessed << static_cast<int>(hyperResult[i]) << "\n";
+            outputFileProcessed << static_cast<int>(hyperResult[j]) << "\n";
           }
-          hyperBufferCount = 0; // Reset the buffer count
+          hyperBufferCount = 0; 
         }
       }
 
@@ -129,7 +133,8 @@ int main()
 
       totalBytesSaved += bytesToWrite;
     }
-    collector.displayHistogram();
+    
+    histogram.display();
   }
 
   return EXIT_SUCCESS;

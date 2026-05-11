@@ -11,6 +11,8 @@ add_executable(audio_rng
     src/main.cpp 
     src/Audio.cpp 
     src/EntropyCollector.cpp
+    src/ArgsParser.cpp
+    src/Histogram.cpp
     src/Hyperchaos.cpp
     ${MINIAUDIO_SRC}
 )
