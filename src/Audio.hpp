@@ -31,5 +31,5 @@ public:
   const DeviceInfo &getPlaybackDevice() const { return _playbackInfo; }
 
   ma_result startCapture(ma_device_data_proc callback, void *userData,
-                         int deviceNum);
+                         int deviceNum, ma_format format);
 };

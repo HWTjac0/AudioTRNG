@@ -5,17 +5,17 @@
 #include "Hyperchaos.hpp"
 #include <charconv>
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <optional>
 #include <print>
 #include <string>
-#include <thread>
 #include <system_error>
+#include <thread>
 
-template <typename T>
-std::optional<T> to_num(const std::string_view str) {
+template <typename T> std::optional<T> to_num(const std::string_view str) {
   T value;
   auto [ptr, ec] = std::from_chars(str.data(), str.data() + str.size(), value);
   if (ec == std::errc{} && ptr == str.data() + str.size()) {
@@ -25,25 +25,33 @@ std::optional<T> to_num(const std::string_view str) {
 }
 
 void print_help() {
-  std::println(std::cerr, "Audio RNG - Entropy Collector & Hyperchaos Generator");
+  std::println(std::cerr,
+               "Audio RNG - Entropy Collector & Hyperchaos Generator");
   std::println(std::cerr, "Usage: audio_rng [options]");
   std::println(std::cerr, "Options:");
   std::println(std::cerr, "  -h, --help      Show this help message");
-  std::println(std::cerr, "  -l              List available audio capture devices");
-  std::println(std::cerr, "  -d <id>         Select capture device by ID (default: 0)");
-  std::println(std::cerr, "  -n <number>     Set sample limit (default: 100000)");
-  std::println(std::cerr, "  -g <threshold>  Set noise gate threshold (default: 0)");
-  std::println(std::cerr, "  -p              Enable pipe mode (CSV output to stdout: raw,processed)");
+  std::println(std::cerr,
+               "  -l              List available audio capture devices");
+  std::println(std::cerr,
+               "  -d <id>         Select capture device by ID (default: 0)");
+  std::println(std::cerr,
+               "  -n <number>     Set sample limit (default: 100000)");
+  std::println(std::cerr,
+               "  -g <threshold>  Set noise gate threshold (default: 0)");
+  std::println(std::cerr, "  -p              Enable pipe mode (CSV output to "
+                          "stdout: raw,processed)");
   std::println(std::cerr, "  -o <file>       Save raw entropy data to file");
-  std::println(std::cerr, "  -f <file>       Save processed hyperchaos data to file");
+  std::println(std::cerr,
+               "  -f <file>       Save processed hyperchaos data to file");
   std::println(std::cerr, "  --no-hist       Disable visual histogram display");
 }
 
+template <typename T, uint8_t B>
 void data_callback(ma_device *pDevice, void *pOutput, const void *pInput,
                    ma_uint32 frameCount) {
   if (pInput) {
     auto *collector = static_cast<EntropyCollector *>(pDevice->pUserData);
-    collector->feed(static_cast<const int16_t *>(pInput), frameCount);
+    collector->feed<T>(static_cast<const T *>(pInput), frameCount, B);
   }
 }
 
@@ -73,7 +81,8 @@ int main(int argc, char *argv[]) {
   if (input.isFlagPresent("-l")) {
     const auto &captureDevices = audio.getCaptureDevices();
     for (size_t i = 0; i < captureDevices.count; ++i) {
-      if (i == 0) std::print(std::cerr, "(DEFAULT) ");
+      if (i == 0)
+        std::print(std::cerr, "(DEFAULT) ");
       std::println(std::cerr, "{} - {}", i, captureDevices.info[i].name);
     }
     return EXIT_SUCCESS;
@@ -85,24 +94,30 @@ int main(int argc, char *argv[]) {
   auto procFilePath = input.getCmdOption("-f");
 
   std::ofstream rawFile, procFile;
-  if (rawFilePath) rawFile.open(std::string(*rawFilePath), std::ios::app);
-  if (procFilePath) procFile.open(std::string(*procFilePath), std::ios::app);
+  if (rawFilePath)
+    rawFile.open(std::string(*rawFilePath), std::ios::app);
+  if (procFilePath)
+    procFile.open(std::string(*procFilePath), std::ios::app);
 
   int deviceNum = 0;
   if (auto opt = input.getCmdOption("-d")) {
-    if (auto val = to_num<int>(*opt)) deviceNum = *val;
+    if (auto val = to_num<int>(*opt))
+      deviceNum = *val;
   }
 
   uint64_t sampleLimit = 100000;
   if (auto opt = input.getCmdOption("-n")) {
-    if (auto val = to_num<uint64_t>(*opt)) sampleLimit = *val;
-  }
-  
-  if (auto opt = input.getCmdOption("-g")) {
-    if (auto val = to_num<int16_t>(*opt)) collector.setThreshold(*val);
+    if (auto val = to_num<uint64_t>(*opt))
+      sampleLimit = *val;
   }
 
-  if (audio.startCapture(data_callback, &collector, deviceNum) != MA_SUCCESS) {
+  if (auto opt = input.getCmdOption("-g")) {
+    if (auto val = to_num<int16_t>(*opt))
+      collector.setThreshold(*val);
+  }
+
+  if (audio.startCapture(data_callback<int16_t, 8>, &collector, deviceNum,
+                         ma_format_s16) != MA_SUCCESS) {
     std::cerr << "Couldn't start capture" << std::endl;
     return EXIT_FAILURE;
   }
@@ -113,7 +128,8 @@ int main(int argc, char *argv[]) {
   std::array<uint8_t, 8> hyperBuffer{};
   size_t hyperBufferCount = 0;
 
-  if (pipeMode) std::println("raw,processed");
+  if (pipeMode)
+    std::println("raw,processed");
 
   while (totalBytesSaved < sampleLimit) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -127,7 +143,8 @@ int main(int argc, char *argv[]) {
         continue;
       }
 
-      size_t bytesToWrite = std::min<size_t>(data.size(), sampleLimit - totalBytesSaved);
+      size_t bytesToWrite =
+          std::min<size_t>(data.size(), sampleLimit - totalBytesSaved);
 
       for (size_t i = 0; i < bytesToWrite; ++i) {
         uint8_t raw = data[i];
@@ -135,20 +152,25 @@ int main(int argc, char *argv[]) {
 
         if (hyperBufferCount == 8) {
           auto hyperResult = hyperchaos.processBatch(hyperBuffer);
-          
+
           for (size_t j = 0; j < 8; ++j) {
-            if (pipeMode) std::println("{},{}", hyperBuffer[j], hyperResult[j]);
-            if (rawFile.is_open()) rawFile << static_cast<int>(hyperBuffer[j]) << "\n";
-            if (procFile.is_open()) procFile << static_cast<int>(hyperResult[j]) << "\n";
+            if (pipeMode)
+              std::println("{},{}", hyperBuffer[j], hyperResult[j]);
+            if (rawFile.is_open())
+              rawFile << static_cast<int>(hyperBuffer[j]) << "\n";
+            if (procFile.is_open())
+              procFile << static_cast<int>(hyperResult[j]) << "\n";
           }
           hyperBufferCount = 0;
         }
       }
-      if (rawFile.is_open()) rawFile.flush();
-      if (procFile.is_open()) procFile.flush();
+      if (rawFile.is_open())
+        rawFile.flush();
+      if (procFile.is_open())
+        procFile.flush();
       totalBytesSaved += bytesToWrite;
     }
-    
+
     if (showHistogram) {
       histogram.display();
     }
