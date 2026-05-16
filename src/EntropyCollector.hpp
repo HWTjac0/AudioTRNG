@@ -21,9 +21,8 @@ public:
     for (uint32_t i = 0; i < count; i++) {
       int16_t sample = static_cast<int16_t>(samples[i]);
 
-      if (std::abs(sample) < _threshold) {
-        sample = 0;
-      }
+      if (std::abs(sample) < _threshold)
+        continue;
 
       _currentSample = static_cast<uint16_t>(sample);
 
