@@ -44,6 +44,8 @@ void print_help() {
   std::println(std::cerr,
                "  -f <file>       Save processed hyperchaos data to file");
   std::println(std::cerr, "  --no-hist       Disable visual histogram display");
+  std::println(std::cerr, "  --binary        Output raw binary data to files "
+                          "(useful for NIST STS)");
 }
 
 template <typename T, uint8_t B>
@@ -90,14 +92,19 @@ int main(int argc, char *argv[]) {
 
   bool pipeMode = input.isFlagPresent("-p");
   bool showHistogram = !input.isFlagPresent("--no-hist");
+  bool binaryMode = input.isFlagPresent("--binary");
   auto rawFilePath = input.getCmdOption("-o");
   auto procFilePath = input.getCmdOption("-f");
 
   std::ofstream rawFile, procFile;
+  auto openMode = std::ios::app;
+  if (binaryMode)
+    openMode |= std::ios::binary;
+
   if (rawFilePath)
-    rawFile.open(std::string(*rawFilePath), std::ios::app);
+    rawFile.open(std::string(*rawFilePath), openMode);
   if (procFilePath)
-    procFile.open(std::string(*procFilePath), std::ios::app);
+    procFile.open(std::string(*procFilePath), openMode);
 
   int deviceNum = 0;
   if (auto opt = input.getCmdOption("-d")) {
@@ -116,8 +123,8 @@ int main(int argc, char *argv[]) {
       collector.setThreshold(*val);
   }
 
-  if (audio.startCapture(data_callback<int16_t, 8>, &collector, deviceNum,
-                         ma_format_s16) != MA_SUCCESS) {
+  if (audio.startCapture(data_callback<uint8_t, 3>, &collector, deviceNum,
+                         ma_format_u8) != MA_SUCCESS) {
     std::cerr << "Couldn't start capture" << std::endl;
     return EXIT_FAILURE;
   }
@@ -156,10 +163,20 @@ int main(int argc, char *argv[]) {
           for (size_t j = 0; j < 8; ++j) {
             if (pipeMode)
               std::println("{},{}", hyperBuffer[j], hyperResult[j]);
-            if (rawFile.is_open())
-              rawFile << static_cast<int>(hyperBuffer[j]) << "\n";
-            if (procFile.is_open())
-              procFile << static_cast<int>(hyperResult[j]) << "\n";
+
+            if (rawFile.is_open()) {
+              if (binaryMode)
+                rawFile.put(static_cast<char>(hyperBuffer[j]));
+              else
+                rawFile << static_cast<int>(hyperBuffer[j]) << "\n";
+            }
+
+            if (procFile.is_open()) {
+              if (binaryMode)
+                procFile.put(static_cast<char>(hyperResult[j]));
+              else
+                procFile << static_cast<int>(hyperResult[j]) << "\n";
+            }
           }
           hyperBufferCount = 0;
         }

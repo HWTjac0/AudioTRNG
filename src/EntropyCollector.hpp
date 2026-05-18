@@ -13,6 +13,8 @@ class EntropyCollector {
   uint16_t _currentSample = 0;
   uint8_t _bitCounter = 0;
   int16_t _threshold = 0;
+  uint32_t _holdCounter = 0;
+  const uint32_t _holdTime = 480; // Ok. 10ms przy 48kHz
 
 public:
   template <typename T>
@@ -21,9 +23,14 @@ public:
     for (uint32_t i = 0; i < count; i++) {
       int16_t sample = static_cast<int16_t>(samples[i]);
 
-      if (std::abs(sample) < _threshold)
+      if (std::abs(sample) >= _threshold) {
+        _holdCounter = _holdTime;
+      }
+
+      if (_holdCounter == 0)
         continue;
 
+      _holdCounter--;
       _currentSample = static_cast<uint16_t>(sample);
 
       // Extract specified number of least significant bits (LSB)
